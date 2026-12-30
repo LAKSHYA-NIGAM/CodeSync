@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const roomModel = require("../models/room.model");
 const { validateCreateRoom, validateRoomId } = require("../validators/room.validator");
+const { userChannel } = require("../utils/channels");
 
 async function createRoom(req, res) {
     try {
@@ -46,18 +47,15 @@ async function joinRoom(req, res) {
             });
         }
 
-        const userId = req.user._id;
-        const room = await roomModel.findOne({ roomId });
+        const room = await roomModel.findOneAndUpdate(
+            { roomId },
+            { $addToSet: { members: req.user._id } }
+        );
 
         if (!room) {
             return res.status(404).json({
                 message: "Room not found"
             });
-        }
-
-        if (!room.members.includes(userId)) {
-            room.members.push(userId);
-            await room.save();
         }
 
         res.status(200).json({
@@ -71,7 +69,7 @@ async function joinRoom(req, res) {
     }
 }
 
-async function getRoomDetails(req, res) {
+async function getRoom(req, res) {
     try {
         const { roomId } = req.params;
         if (!validateRoomId(roomId)) {
@@ -80,19 +78,61 @@ async function getRoomDetails(req, res) {
             });
         }
 
-        const room = await roomModel.findOne({ roomId }).populate("members", "username email");
+        const room = await roomModel.findOne({ roomId });
+        if (!room) {
+            return res.status(404).json({
+                message: "Room not found"
+            });
+        }
+        if (!room.members.some((member) => member.equals(req.user._id))) {
+            return res.status(403).json({
+                message: "Join the room to see its details"
+            });
+        }
+
+        await room.populate("members", "username name email");
+        res.status(200).json({
+            message: "Room details fetched successfully",
+            room
+        });
+    } catch (error) {
+        console.error("Get room error:", error);
+        res.status(500).json({
+            message: "Internal server error"
+        });
+    }
+}
+
+async function leaveRoom(req, res) {
+    try {
+        const { roomId } = req.body || {};
+        if (!validateRoomId(roomId)) {
+            return res.status(400).json({
+                message: "Valid roomId is required"
+            });
+        }
+
+        const room = await roomModel.findOneAndUpdate(
+            { roomId },
+            { $pull: { members: req.user._id } }
+        );
         if (!room) {
             return res.status(404).json({
                 message: "Room not found"
             });
         }
 
+        // Sockets that are already connected must stop receiving this room's events.
+        const io = req.app.get("io");
+        if (io) {
+            io.in(userChannel(req.user._id)).socketsLeave(roomId);
+        }
+
         res.status(200).json({
-            message: "Room details fetched successfully",
-            room
+            message: "Room left successfully"
         });
     } catch (error) {
-        console.error("Get room details error:", error);
+        console.error("Leave room error:", error);
         res.status(500).json({
             message: "Internal server error"
         });
@@ -102,5 +142,6 @@ async function getRoomDetails(req, res) {
 module.exports = {
     createRoom,
     joinRoom,
-    getRoomDetails
+    getRoom,
+    leaveRoom
 };

@@ -6,7 +6,8 @@ async function connectDB(){
         console.log("MongoDB connected successfully");
     }
     catch(err){
-        console.log(err);
+        console.error("MongoDB connection failed:", err.message);
+        throw err;
     }}
 
 module.exports=connectDB;
