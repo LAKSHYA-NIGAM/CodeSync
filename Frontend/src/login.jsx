@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { API_URL } from "./socket";
 
 function Login() {
     const  navigate = useNavigate();
@@ -12,7 +13,7 @@ function Login() {
         try {
 
             const response = await fetch(
-                "http://localhost:3000/api/auth/login",
+                `${API_URL}/api/auth/login`,
                 {
                     method: "POST",
                     headers: {

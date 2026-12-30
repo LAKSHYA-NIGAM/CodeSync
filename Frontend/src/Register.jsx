@@ -1,5 +1,6 @@
 import {useState} from "react";
 import { useNavigate } from "react-router-dom";
+import { API_URL } from "./socket";
 function Register() {
     const navigate= useNavigate();
     const [username, setUsername] = useState("");
@@ -13,7 +14,7 @@ function Register() {
         try {
 
             const response = await fetch(
-                "http://localhost:3000/api/auth/register",
+                `${API_URL}/api/auth/register`,
                 {
                     method: "POST",
                     headers: {

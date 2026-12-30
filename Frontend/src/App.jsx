@@ -4,6 +4,7 @@ import Editor from "@monaco-editor/react";
 import socket, {
     codeChange,
     joinRoom,
+    leaveRoom,
     sendMessage
 } from "./socket";
 
@@ -15,6 +16,7 @@ function App() {
     const isRemoteChange = useRef(false);
     const [messages, setMessages] = useState([]);
 const [messageInput, setMessageInput] = useState("");
+    const [joinError, setJoinError] = useState("");
 
     function handleEditorChange(value) {
 
@@ -57,8 +59,25 @@ const [messageInput, setMessageInput] = useState("");
             navigate("/login");
             return;
         }
-        joinRoom(roomId);
+        let current = true;
+        const join = () => joinRoom(roomId)
+            .then(() => current && setJoinError(""))
+            .catch((error) => current && setJoinError(error.message));
+
+        join();
+        // A new connection has no room subscriptions, so join again after a drop.
+        socket.io.on("reconnect", join);
+        return () => {
+            current = false;
+            socket.io.off("reconnect", join);
+        };
     }, [roomId, navigate]);
+
+    async function handleLeave() {
+        await leaveRoom(roomId).catch(() => {});
+        socket.disconnect();
+        navigate("/dashboard");
+    }
 
    useEffect(() => {
 
@@ -116,10 +135,15 @@ const [messageInput, setMessageInput] = useState("");
                     Room: {roomId}
                    </div>
                    </div>
-                   <button className="px-4 py-2 text-sm rounded-md bg-red-600 hover:bg-red-700">
+                   <button onClick={handleLeave} className="px-4 py-2 text-sm rounded-md bg-red-600 hover:bg-red-700">
                     leave
                    </button>
             </header>
+            {joinError && (
+                <p role="alert" className="px-5 py-2 bg-red-900 text-sm">
+                    Could not join this room: {joinError}
+                </p>
+            )}
             {/* Main Content */}
         <main className="flex-1 flex min-h-0">
 
