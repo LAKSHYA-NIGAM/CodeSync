@@ -20,7 +20,7 @@ async function authMiddleware(req, res, next) {
         }
 
         // 2. Verify token
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'dev_secret_fallback');
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
         // 3. Find the user
         const user = await userModel.findById(decoded.userId);

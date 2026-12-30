@@ -2,33 +2,28 @@
 
 All notable changes to **CodeSync** are documented in this file.
 
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
 ## [Unreleased]
 
-### Added
-- Real-time collaborative editing with operational transforms
-- Multi-language code execution support
-- Room-based access control
-- WebSocket connection health monitoring
+No version has been released yet. Earlier entries here described features and a release that did not exist, and were removed.
 
 ### Fixed
-- Fixed cursor desync on rapid simultaneous edits
+- The server starts again. Room routes referred to two handlers that had been removed.
+- `npm ci` works: the backend lockfile matches `package.json`.
+- Login cookies are read, so cookie authentication works.
+- Malformed socket events no longer crash the server.
+- Simultaneous joins add a member once.
 
-### Changed
-- Switched diff algorithm to Myers for performance
-
----
-
-## [1.0.0] - 2025-01-01
+### Security
+- Only room members can listen, send or read room details. Leaving takes effect on open connections.
+- The public fallback JWT secret is gone, and the server refuses to start without `JWT_SECRET`.
+- Password hashes are never included in responses.
+- Login and registration accept text only, which blocks query operators.
+- Login cookies are `HttpOnly` and `SameSite=Lax`, and `Secure` in production.
 
 ### Added
-- Initial public release of CodeSync.
-- Core feature implementation.
-- README and project documentation.
-- GitHub Actions CI pipeline.
-
-[Unreleased]: https://github.com/LAKSHYA-NIGAM/CodeSync/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/LAKSHYA-NIGAM/CodeSync/releases/tag/v1.0.0
+- API and socket tests against the real application, and a frontend lint and build check in CI.
+- The room page joins through the API, rejoins after a dropped connection, and has a working leave button.

@@ -1,100 +1,37 @@
 require('dotenv').config();
-const app=require("./Src/app");
-const http=require("http");
-const jwt=require("jsonwebtoken");
-const userModel=require("./Src/models/user.model");
-const connectDB=require("./Src/DB/db");
-const redis=require("./Src/DB/redis");
-connectDB();
-const { Server } = require("socket.io");
-const server=http.createServer(app);
-const io = new Server(server, {
-    cors: { 
-        origin: "*"
+const http = require("http");
+const app = require("./Src/app");
+const connectDB = require("./Src/DB/db");
+const redis = require("./Src/DB/redis");
+const { attachSockets } = require("./Src/socket");
+
+const server = http.createServer(app);
+const io = attachSockets(server, app);
+
+async function start() {
+    if (!process.env.JWT_SECRET) {
+        throw new Error("JWT_SECRET is not set");
     }
-});
-io.use(async (socket, next) => {
-
-    try {
-        const token = socket.handshake.auth.token;
-        if (!token) {
-            return next(
-                new Error("Authentication token required")
-            );
-        }
-
-        const decoded = jwt.verify(
-            token,
-            process.env.JWT_SECRET
-        );
-
-        const user = await userModel.findById(
-            decoded.userId
-        );
-
-        if (!user) {
-            return next(
-                new Error("User not found")
-            );
-        }
-
-        socket.user = user;
-
-        next();
-
-    } catch (error) {
-
-        next(
-            new Error("Invalid or expired token")
-        );
-
-    }
-
-});
-io.on("connection", (socket) => {
-    console.log("User connected:", socket.id);
-    socket.onAny((event, ...args) => {
-    console.log("EVENT RECEIVED:", event, args);
-});
-    socket.on("join-room", (roomId) => {
-
-    socket.join(roomId);
-
-    console.log(
-        "JOINED ROOM:",
-        socket.id,
-        roomId,
-        Array.from(io.sockets.adapter.rooms.get(roomId) || [])
-    );
-});
-
-    socket.on("send-message", ({ roomId, message }) => {
-    console.log("Message received:", message);
-
-    socket.to(roomId).emit("receive-message",{username: socket.user.username,message: message});
-});
-socket.on("code-change", ({ roomId, code }) => {
-    console.log("Code changed:", code);
-    socket.to(roomId).emit("code-change", code);
-});
-
-    socket.on("disconnect", () => {
-        console.log("User disconnected:", socket.id);
+    await connectDB();
+    const port = process.env.PORT || 3000;
+    server.listen(port, () => {
+        console.log(`Server is running on port ${port}`);
     });
-});
-server.listen(3000, () => {
-    console.log("Server is running on port 3000");
+}
+
+start().catch((error) => {
+    console.error("[CodeSync] Startup failed:", error.message);
+    process.exit(1);
 });
 
-
-// Graceful shutdown handling
+// Graceful shutdown handling. io.close() also closes the HTTP server.
 process.on("SIGTERM", () => {
     console.log("[CodeSync] SIGTERM signal received: closing HTTP server...");
-    server.close(() => {
+    io.close(() => {
         console.log("[CodeSync] HTTP server closed.");
-        try { redis.quit(); } catch (e) {}
+        redis.disconnect();
         process.exit(0);
     });
 });
 
-module.exports={redis, server, io};
+module.exports = { redis, server, io };
