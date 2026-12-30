@@ -121,7 +121,9 @@ npm run dev
 
 - **API tests** run the real Express app against MongoDB and Redis: accounts, login limit, cookies, room membership.
 - **Socket tests** connect real Socket.IO clients: authentication, membership, leaving, malformed events.
-- **Unit tests** cover validators and utilities. The diff, transform, reconnect, role and tokenizer utilities are tested but not used by the application yet.
+- **Unit tests** cover validators and utilities. The reconnect buffer and role utilities are tested but not used by the application yet.
+
+Simultaneous edits are not merged yet. The plan is in [docs/collaborative-editing.md](docs/collaborative-editing.md).
 
 MongoDB is downloaded and started by the tests. Redis must be running on port 6380, or set `TEST_REDIS_URL`.
 
