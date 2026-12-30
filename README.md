@@ -123,6 +123,8 @@ npm run dev
 - **Socket tests** connect real Socket.IO clients: authentication, membership, leaving, malformed events.
 - **Unit tests** cover validators and utilities. The reconnect buffer and role utilities are tested but not used by the application yet.
 
+Simultaneous edits are not merged yet. The plan is in [docs/collaborative-editing.md](docs/collaborative-editing.md).
+
 MongoDB is downloaded and started by the tests. Redis must be running on port 6380, or set `TEST_REDIS_URL`.
 
 ```bash
